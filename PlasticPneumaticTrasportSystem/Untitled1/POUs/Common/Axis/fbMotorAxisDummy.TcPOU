@@ -1,0 +1,46 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="fbMotorAxisDummy" Id="{10fa0365-345c-4a60-a04b-b1379d0d2bd2}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK fbMotorAxisDummy
+VAR_INPUT
+	iPossition_SetPoint				:INT; 
+	bActivateAxis		:BOOL;
+	bTestMode 							:BOOL ; 
+	iAxisPossitionFeedback 		:INT;
+	bsystemIsRuning :BOOL;
+END_VAR
+VAR_OUTPUT
+	bAxis_Error 						:BOOL;
+	bAxisIsRuning 					:BOOL ;
+	bTarget_Reached						:BOOL ; 	
+END_VAR
+VAR
+	
+SimuTimer :TON;
+END_VAR
+
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// -----------------------------------------------------------------------------
+//Testmode dummy control
+// -----------------------------------------------------------------------------
+IF bTestMode THEN 
+	
+IF bActivateAxis THEN 
+SimuTimer(IN:=TRUE,PT:=T#10S); 
+bAxisIsRuning := NOT bTarget_Reached;
+
+ELSE
+SimuTimer(IN:=FALSE,PT:=T#5S); 
+bAxisIsRuning :=  bTarget_Reached;
+END_IF;
+	ELSE 
+	SimuTimer(IN:=FALSE,PT:=T#5S); 
+
+	END_IF;
+
+bTarget_Reached:=SimuTimer.Q ;
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

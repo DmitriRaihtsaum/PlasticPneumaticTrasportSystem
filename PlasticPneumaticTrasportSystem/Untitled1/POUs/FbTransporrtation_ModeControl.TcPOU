@@ -1,0 +1,212 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FbTransporrtation_ModeControl" Id="{31233d99-5d22-43cb-8914-995f899c3408}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FbTransporrtation_ModeControl
+VAR_INPUT
+	
+END_VAR
+VAR_OUTPUT
+END_VAR
+VAR
+	StartPushButton:BOOL;
+	StopPushButton:BOOL;
+ 	PrevStep : ty_ModeControll_Enu := ty_ModeControll_Enu.Standby; 
+	CurrentStep : ty_ModeControll_Enu := ty_ModeControll_Enu.Standby; 
+	NextStep : ty_ModeControll_Enu := ty_ModeControll_Enu.Standby; 
+	 i : INT ; 
+	 j : INT ; 
+	 a_Cylinders: ARRAY [0..CyclonArrayMax,0..CyclonArrayMax] OF Fb_CylinderDualAction_5_3;
+	 ScrewMotor:Fb_Motor_Contactor;
+	 PumpMotor:Fb_Motor_Contactor;
+	 b_Testmode:BOOL;
+	 t_StepTimer : TON; 
+	 b_Run : BOOL;
+	 dummy : BOOL;	
+	 TempIndex: INT :=0;
+	 a_TrasportReqest : ARRAY [0..CyclonArrayMax] OF BOOL;
+END_VAR
+
+VAR CONSTANT
+    CyclonArrayMax : INT := 10;
+    TrasportValve  : INT := 0;
+    DischargeValve : INT := 1;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[//=============================================================================
+// Dmitri Raihtsaum - Copyright 2026
+// Created By:     Dmitri Raihtsaum
+//-----------------------------------------------------------------------------
+// Tested with:    TwinCAT 3
+// Engineering:   TwinCAT 3
+// Functionality: Pneumatic transport
+// Date:          20.12.2026
+// Rev:           0.1
+//=============================================================================
+
+IF StartPushButton THEN 
+b_Run :=TRUE;
+END_IF;
+IF StopPushButton THEN 
+b_Run :=FALSE;
+END_IF;
+
+
+CASE CurrentStep OF 
+//-----------------------------------------------------	
+    ty_ModeControll_Enu.Standby : 
+ 	t_StepTimer(IN:=FALSE,pt:=T#0MS); 
+	TempIndex :=0;
+	PumpMotor.Stop();
+	ScrewMotor.Stop();
+		FOR i:=0 TO CyclonArrayMax DO 
+			FOR j :=0 TO CyclonArrayMax DO
+			a_Cylinders[i,j].Extend();	
+END_FOR;		
+END_FOR;
+	IF b_Run THEN 
+		NextStep := ty_ModeControll_Enu.Init ; 
+	END_IF;
+ //-----------------------------------------------------     
+    ty_ModeControll_Enu.Init                         : 
+IF PrevStep <> CurrentStep THEN 
+	dummy := dummy;
+	TempIndex :=0;
+ELSE 
+	NextStep := ty_ModeControll_Enu.Stopp ; 
+END_IF;
+//-----------------------------------------------------
+    ty_ModeControll_Enu.Stopp	                     : 
+IF PrevStep <> CurrentStep THEN 
+FOR i:=0 TO CyclonArrayMax DO 	
+a_TrasportReqest[i]:=FALSE;
+END_FOR;
+	t_StepTimer(IN:=FALSE,pt:=T#0MS); 
+	PumpMotor.Stop();
+	ScrewMotor.Stop();
+		FOR i:=0 TO CyclonArrayMax DO 
+			FOR j :=0 TO CyclonArrayMax DO
+			a_Cylinders[i,j].Extend();	
+END_FOR;		
+END_FOR;
+	TempIndex :=0;	
+ELSE 
+FOR i:=0 TO CyclonArrayMax DO
+	IF a_TrasportReqest[i] = TRUE THEN 
+		TempIndex :=i;
+		NextStep := ty_ModeControll_Enu.PrepThePass;
+	EXIT;
+	END_IF
+END_FOR
+END_IF;
+//-----------------------------------------------------
+    ty_ModeControll_Enu.PrepThePass   				: 
+IF PrevStep <> CurrentStep THEN 
+	t_StepTimer(IN:=FALSE,pt:=T#0MS); 
+	a_Cylinders[TempIndex,TrasportValve].Retract();
+	
+ELSE 
+	t_StepTimer(IN:=TRUE,pt:=T#2S); 
+	IF t_StepTimer.Q THEN 
+		NextStep :=  ty_ModeControll_Enu.ActivateThePump; 
+	END_IF;
+END_IF;
+//-----------------------------------------------------
+    ty_ModeControll_Enu.ActivateThePump 			: 
+IF PrevStep <> CurrentStep THEN 
+	t_StepTimer(IN:=FALSE,pt:=T#0MS); 
+	PumpMotor.Start();
+ELSE 
+	t_StepTimer(IN:=TRUE,pt:=T#2S); 
+	IF t_StepTimer.Q AND PumpMotor.MotorOutput.b_Motor_IsRunning THEN 
+		NextStep :=  ty_ModeControll_Enu.ActivateTheScrew ; 
+	END_IF
+END_IF;
+//-----------------------------------------------------
+    ty_ModeControll_Enu.ActivateTheScrew       		: 
+	IF PrevStep <> CurrentStep THEN
+t_StepTimer(IN:=FALSE,pt:=T#0MS);  
+	ScrewMotor.Start();
+ELSE 
+	dummy:= dummy;
+	IF  a_TrasportReqest[TempIndex] = FALSE THEN 
+		NextStep :=  ty_ModeControll_Enu.StopScrewEmptyThePipe; 
+	END_IF
+END_IF;
+//-----------------------------------------------------
+    ty_ModeControll_Enu.StopScrewEmptyThePipe		:
+IF PrevStep <> CurrentStep THEN 
+	t_StepTimer(IN:=FALSE,pt:=T#0MS);  
+	ScrewMotor.Stop();
+ELSE 
+	t_StepTimer(IN:=TRUE,pt:=T#10S); 
+	IF t_StepTimer.Q THEN 
+		NextStep :=  ty_ModeControll_Enu.StopPump	; 
+	END_IF
+END_IF ;
+//-----------------------------------------------------
+    ty_ModeControll_Enu.StopPump	                : 
+	IF PrevStep <> CurrentStep THEN 
+t_StepTimer(IN:=FALSE,pt:=T#0MS);  	
+PumpMotor.Stop();
+ELSE 
+	t_StepTimer(IN:=TRUE,pt:=T#3S);
+	IF t_StepTimer.Q THEN
+ NextStep :=  ty_ModeControll_Enu.CloseCycloneValve  	; 
+ END_IF;
+END_IF;
+//-----------------------------------------------------
+
+//-----------------------------------------------------
+	ty_ModeControll_Enu.CloseCycloneValve 		:
+IF PrevStep <> CurrentStep THEN 
+	t_StepTimer(IN:=FALSE,pt:=T#0MS);  	
+	a_Cylinders[TempIndex,DischargeValve].Retract();
+ELSE 
+	t_StepTimer(IN:=TRUE,pt:=T#3S);
+	IF t_StepTimer.Q THEN
+	 NextStep :=  ty_ModeControll_Enu.DischargeCyclone   ;	
+	END_IF;
+END_IF ;
+//-----------------------------------------------------
+    ty_ModeControll_Enu.DischargeCyclone      	: 
+	IF PrevStep <> CurrentStep THEN 
+t_StepTimer(IN:=FALSE,pt:=T#0MS);  	
+a_Cylinders[TempIndex,TrasportValve].Extend();	
+a_Cylinders[TempIndex,DischargeValve].Retract();
+ELSE 
+	t_StepTimer(IN:=TRUE,pt:=T#3S);
+	IF t_StepTimer.Q THEN
+	 NextStep :=  ty_ModeControll_Enu.Stopp ;	
+	END_IF;
+END_IF;
+//-----------------------------------------------------
+	ty_ModeControll_Enu.Fault                        : 
+IF PrevStep <> CurrentStep THEN 
+	dummy := dummy; 
+ELSE 
+dummy := dummy; 	
+END_IF;
+
+END_CASE;
+
+IF NOT b_Run  THEN 
+		NextStep := ty_ModeControll_Enu.Standby; 
+	END_IF;
+PrevStep := CurrentStep;
+CurrentStep := NextStep;
+
+//
+ScrewMotor();
+ScrewMotor.MotorInput.bTestMode := b_Testmode;
+PumpMotor();
+PumpMotor.MotorInput.bTestMode :=b_Testmode;
+FOR i :=0 TO CyclonArrayMax DO
+	FOR j :=0 TO CyclonArrayMax DO
+	a_Cylinders [i,j]();
+	a_Cylinders [i,j].cylinderInput.bTestMode := b_Testmode;
+	END_FOR
+END_FOR]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>
