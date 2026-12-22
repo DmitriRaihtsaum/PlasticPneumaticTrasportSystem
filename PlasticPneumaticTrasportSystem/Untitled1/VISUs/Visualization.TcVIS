@@ -5,7 +5,7 @@
       <Data>
         <o xml:space="preserve" t="VisualObject">
           <n n="LastVisuLanguageModelEntry" />
-          <v n="UniqueIdGenerator">"78"</v>
+          <v n="UniqueIdGenerator">"84"</v>
           <o n="VisualElemList" t="VisualElemList">
             <l n="VisualElementList" t="VisualElemCollection" cet="GenericVisualElem">
               <o>
@@ -403,6 +403,10 @@
                     <o>
                       <v n="Id">2597686782L</v>
                       <v n="Value">false</v>
+                    </o>
+                    <o>
+                      <v n="Id">743958181L</v>
+                      <v n="Value">"MAIN.FbTrasnport.a_Cylinders[0,0].CylinderOutput.b_Cylinder_IsRetract"</v>
                     </o>
                   </l>
                 </o>
@@ -2199,19 +2203,19 @@
                     </o>
                     <o>
                       <v n="Id">1649127785L</v>
-                      <v n="Value">463</v>
+                      <v n="Value">545</v>
                     </o>
                     <o>
                       <v n="Id">357335551L</v>
-                      <v n="Value">911</v>
+                      <v n="Value">920</v>
                     </o>
                     <o>
                       <v n="Id">2422045748L</v>
-                      <v n="Value">254</v>
+                      <v n="Value">121</v>
                     </o>
                     <o>
                       <v n="Id">2134141914L</v>
-                      <v n="Value">102</v>
+                      <v n="Value">61</v>
                     </o>
                     <o>
                       <v n="Id">1651471674L</v>
@@ -2243,11 +2247,11 @@
                     </o>
                     <o>
                       <v n="Id">550940142L</v>
-                      <v n="Value">590</v>
+                      <v n="Value">605</v>
                     </o>
                     <o>
                       <v n="Id">1473355128L</v>
-                      <v n="Value">962</v>
+                      <v n="Value">950</v>
                     </o>
                     <o>
                       <v n="Id">493260384L</v>

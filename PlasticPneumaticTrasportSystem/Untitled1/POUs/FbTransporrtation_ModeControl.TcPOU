@@ -125,6 +125,7 @@ END_IF;
 //-----------------------------------------------------
     ty_ModeControll_Enu.ActivateTheScrew       		: 
 	IF PrevStep <> CurrentStep THEN
+a_Cylinders[0,0].Retract();
 t_StepTimer(IN:=FALSE,pt:=T#0MS);  
 	ScrewMotor.Start();
 ELSE 
@@ -138,6 +139,7 @@ END_IF;
 IF PrevStep <> CurrentStep THEN 
 	t_StepTimer(IN:=FALSE,pt:=T#0MS);  
 	ScrewMotor.Stop();
+	a_Cylinders[0,0].Extend();
 ELSE 
 	t_StepTimer(IN:=TRUE,pt:=T#10S); 
 	IF t_StepTimer.Q THEN 
